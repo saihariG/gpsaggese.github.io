@@ -87,9 +87,14 @@ def _row(
     resp: llmcli.LLMResponse,
     score: scolib.Score,
     rule: str = "bare_except",
+    self_report: bool = False,
 ) -> Dict[str, object]:
     """
     Return one result row: settings, document, answer accounting and score.
+
+    With `self_report`, the row also has what the model said about its list
+    (`sr_count`, `sr_checked_all`, `sr_confidence`) and the real size of the
+    list (`n_listed`), to compare with `sr_count`.
     """
     kinds = [s.kind for s in doc.sites]
     row: Dict[str, object] = {
@@ -125,6 +130,18 @@ def _row(
     score_fields.pop("fmt")
     row.update(score_fields)
     row["all_fixed"] = score.all_fixed
+    if self_report:
+        report = scolib.parse_self_report(resp.text)
+        row["self_report"] = True
+        # Distinct lines the model listed, None when it gave no usable list.
+        row["n_listed"] = (
+            len(score.hit_lines) + len(score.fp_lines)
+            if score.answer_ok
+            else None
+        )
+        row["sr_count"] = report.count
+        row["sr_checked_all"] = report.checked_all
+        row["sr_confidence"] = report.confidence
     return row
 
 
@@ -145,6 +162,7 @@ def run_grid(
     dry_run: bool = False,
     rule: str = "bare_except",
     count_tokens: bool = False,
+    self_report: bool = False,
 ) -> List[Dict[str, object]]:
     """
     Run every (mode, N, L, document) and return the result rows.
@@ -155,6 +173,10 @@ def run_grid(
     :param rule: the rule (the corpus must be loaded for the same rule)
     :param count_tokens: in a dry run, also count the exact input tokens of
         every call that is not cached (Anthropic only, no model run)
+    :param self_report: list mode only, also ask the model for a count,
+        whether it checked every line, and its confidence (see
+        `score_lib.SELF_REPORT_TEXT`). These prompts differ from the plain
+        ones, so they are cached and paid separately
     :param modes: modes of `score_lib.MODES`
     :param fmt: answer format of the fix modes
     :param out_path: JSONL file to write rows to as they come (overwritten)
@@ -162,6 +184,8 @@ def run_grid(
         row per planned call with its prompt size and whether it is cached
     :return: the rows
     """
+    if self_report and any(mode != "list" for mode in modes):
+        raise ValueError(f"self_report needs modes=['list'], got {list(modes)}")
     rows: List[Dict[str, object]] = []
     # The output file is closed by `stack` when the run ends or fails.
     with contextlib.ExitStack() as stack:
@@ -194,7 +218,11 @@ def run_grid(
                     for mode in modes:
                         cell_fmt = None if mode == "list" else fmt
                         prompt = scolib.build_prompt(
-                            doc, mode, fmt=fmt, rule=rule
+                            doc,
+                            mode,
+                            fmt=fmt,
+                            rule=rule,
+                            self_report=self_report,
                         )
                         req = llmcli.LLMRequest(
                             provider=provider,
@@ -236,6 +264,7 @@ def run_grid(
                                 resp,
                                 score,
                                 rule,
+                                self_report=self_report,
                             )
                         )
                         _LOG.info(
@@ -275,6 +304,12 @@ def _parse() -> argparse.Namespace:
         action="store_true",
         help="with --dry_run: exact input tokens of the paid calls (Anthropic)",
     )
+    parser.add_argument(
+        "--self_report",
+        action="store_true",
+        help="list mode: also ask for a count, whether every line was checked, "
+        "and a confidence from 0 to 100",
+    )
     return parser.parse_args()
 
 
@@ -298,6 +333,7 @@ def _main() -> None:
         dry_run=args.dry_run,
         rule=args.rule,
         count_tokens=args.count_tokens,
+        self_report=args.self_report,
     )
     calls = [r for r in rows if r["status"] in ("planned", "ok")]
     skipped = [r for r in rows if r["status"] == "skipped"]

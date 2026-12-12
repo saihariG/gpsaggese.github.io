@@ -1,15 +1,16 @@
 import json
-import textwrap
 import logging
 import os
 import tempfile
-
-import helpers.hunit_test as hunitest
+import textwrap
 
 import analysis_lib as analib
 import inject_lib as injlib
 import llm_client as llmcli
 import run_lib as runlib
+import score_lib as scolib
+
+import helpers.hunit_test as hunitest
 
 _LOG = logging.getLogger(__name__)
 
@@ -37,29 +38,39 @@ def _get_corpus() -> injlib.Corpus:
     Return a small corpus made of one clean source repeated.
     """
     return [
-        (f"file{i}.py", injlib.split_top_level_chunks(_SOURCE)) for i in range(40)
+        (f"file{i}.py", injlib.split_top_level_chunks(_SOURCE))
+        for i in range(40)
     ]
 
 
 class _ListBackend:
     """
-    Answer list-mode prompts with the first violation line only.
+    Answer list-mode prompts with the first violation line only, then
+    `suffix`.
     """
 
-    def __init__(self, corpus: injlib.Corpus) -> None:
+    def __init__(self, corpus: injlib.Corpus, suffix: str = "") -> None:
         self.corpus = corpus
+        self.suffix = suffix
         self.calls = 0
+        self.last_prompt = ""
 
     def __call__(self, req: llmcli.LLMRequest) -> llmcli.LLMResponse:
         self.calls += 1
+        self.last_prompt = req.prompt
         # Find the first numbered line with a bare except.
         first = None
         for line in req.prompt.splitlines():
             num, sep, code = line.partition("| ")
-            if sep and num.strip().isdigit() and code.strip().startswith("except:"):
+            if (
+                sep
+                and num.strip().isdigit()
+                and code.strip().startswith("except:")
+            ):
                 first = int(num)
                 break
         text = f"ANSWER: [{first}]" if first else "ANSWER: []"
+        text += self.suffix
         return llmcli.LLMResponse(
             text=text,
             input_tokens=len(req.prompt),
@@ -93,15 +104,15 @@ class Test_run_grid(hunitest.TestCase):
             fake = _ListBackend(corpus)
             client = llmcli.LLMClient(tmp, backends={"anthropic": fake})
             out = os.path.join(tmp, "res", "rows.jsonl")
-            kwargs = dict(
-                provider="anthropic",
-                model="m",
-                ns=[1, 4],
-                ls=[200],
-                n_docs=2,
-                modes=["list"],
-                out_path=out,
-            )
+            kwargs = {
+                "provider": "anthropic",
+                "model": "m",
+                "ns": [1, 4],
+                "ls": [200],
+                "n_docs": 2,
+                "modes": ["list"],
+                "out_path": out,
+            }
             # Run test.
             rows = runlib.run_grid(client, corpus, **kwargs)
             again = runlib.run_grid(client, corpus, **kwargs)
@@ -126,8 +137,14 @@ class Test_run_grid(hunitest.TestCase):
             client = llmcli.LLMClient(tmp, backends={"anthropic": fake})
             # Run test.
             rows = runlib.run_grid(
-                client, corpus, provider="anthropic", model="m",
-                ns=[50], ls=[50], n_docs=1, modes=["list"],
+                client,
+                corpus,
+                provider="anthropic",
+                model="m",
+                ns=[50],
+                ls=[50],
+                n_docs=1,
+                modes=["list"],
             )
             # Check outputs.
             self.assertEqual(fake.calls, 0)
@@ -144,14 +161,87 @@ class Test_run_grid(hunitest.TestCase):
             client = llmcli.LLMClient(tmp, offline=True)
             # Run test.
             rows = runlib.run_grid(
-                client, corpus, provider="anthropic", model="m",
-                ns=[2], ls=[200], n_docs=2, modes=["list", "fix"], dry_run=True,
+                client,
+                corpus,
+                provider="anthropic",
+                model="m",
+                ns=[2],
+                ls=[200],
+                n_docs=2,
+                modes=["list", "fix"],
+                dry_run=True,
             )
             # Check outputs.
             self.assertEqual(len(rows), 4)
             self.assertTrue(all(r["status"] == "planned" for r in rows))
             self.assertTrue(all(r["prompt_chars"] > 0 for r in rows))
             self.assertFalse(any(r["cached"] for r in rows))
+
+    def test4(self) -> None:
+        """
+        Test that a self-report run sends the extra lines and records what
+        the model said next to the real size of its list.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            # Prepare inputs.
+            corpus = _get_corpus()
+            fake = _ListBackend(
+                corpus, suffix="\nCOUNT: 1\nCHECKED_ALL: yes\nCONFIDENCE: 90"
+            )
+            client = llmcli.LLMClient(tmp, backends={"anthropic": fake})
+            # Run test.
+            rows = runlib.run_grid(
+                client,
+                corpus,
+                provider="anthropic",
+                model="m",
+                ns=[4],
+                ls=[200],
+                n_docs=1,
+                modes=["list"],
+                self_report=True,
+            )
+            # Check outputs.
+            self.assertTrue(fake.last_prompt.endswith(scolib.SELF_REPORT_TEXT))
+            row = rows[0]
+            self.assertEqual(row["recall"], 0.25)
+            self.assertTrue(row["self_report"])
+            self.assertEqual(row["n_listed"], 1)
+            self.assertEqual(row["sr_count"], 1)
+            self.assertTrue(row["sr_checked_all"])
+            self.assertEqual(row["sr_confidence"], 90.0)
+
+    def test5(self) -> None:
+        """
+        Test that self_report refuses fix modes before any call, and that
+        plain rows have no self-report fields.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            # Prepare inputs.
+            corpus = _get_corpus()
+            fake = _ListBackend(corpus)
+            client = llmcli.LLMClient(tmp, backends={"anthropic": fake})
+            kwargs = {
+                "provider": "anthropic",
+                "model": "m",
+                "ns": [1],
+                "ls": [200],
+                "n_docs": 1,
+            }
+            # Run test.
+            with self.assertRaises(ValueError):
+                runlib.run_grid(
+                    client,
+                    corpus,
+                    modes=["list", "fix"],
+                    self_report=True,
+                    **kwargs,
+                )
+            rows = runlib.run_grid(client, corpus, modes=["list"], **kwargs)
+            # Check outputs.
+            self.assertEqual(fake.calls, 1)
+            self.assertNotIn("self_report", rows[0])
+            self.assertNotIn("sr_count", rows[0])
 
 
 # #############################################################################
@@ -176,8 +266,15 @@ class Test_analysis(hunitest.TestCase):
             )
             out = os.path.join(tmp, "rows.jsonl")
             runlib.run_grid(
-                client, corpus, provider="anthropic", model="m",
-                ns=[1, 4], ls=[200], n_docs=2, modes=["list"], out_path=out,
+                client,
+                corpus,
+                provider="anthropic",
+                model="m",
+                ns=[1, 4],
+                ls=[200],
+                n_docs=2,
+                modes=["list"],
+                out_path=out,
             )
             png = os.path.join(tmp, "recall.png")
             # Run test.
