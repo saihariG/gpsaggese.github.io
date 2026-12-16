@@ -95,6 +95,8 @@ vllm_cache_vol = modal.Volume.from_name("vllm-cache", create_if_missing=True)
 _ENV = {
     "THOROUGHNESS_VLLM_PRESET": PRESET_NAME,
     "THOROUGHNESS_VLLM_REVISION": REVISION,
+    # Keep compiled Triton kernels on the vLLM cache volume across starts.
+    "TRITON_CACHE_DIR": "/root/.cache/vllm/triton",
 }
 
 app = modal.App(APP_NAME)
@@ -131,8 +133,12 @@ def serve_command() -> List[str]:
     env=_ENV,
     volumes={HF_CACHE: hf_cache_vol, "/root/.cache/vllm": vllm_cache_vol},
     port=PORT,
-    # The first start downloads the weights (about 61 GB for `mid`).
-    startup_timeout=30 * MINUTES,
+    # The first start downloads the weights (about 61 GB for `mid`), and
+    # vLLM's first warm-up of the `mid` MoE model compiles GPU kernels for
+    # about 25 minutes.
+    startup_timeout=60 * MINUTES,
+    # Kernel compiles use the CPU: the default share makes them crawl.
+    cpu=8.0,
     # Stay up between calls of a run, then stop paying.
     scaledown_window=20 * MINUTES,
     # One GPU at most: the runner sends one call at a time.
