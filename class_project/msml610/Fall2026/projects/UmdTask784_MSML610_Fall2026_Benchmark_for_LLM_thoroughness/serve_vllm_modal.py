@@ -49,7 +49,7 @@ PRESETS: Dict[str, Dict[str, Any]] = {
     # About 8 GB of weights and about 19 GB of KV cache at 131,072 tokens.
     "small": {
         "model": "Qwen/Qwen3-4B-Instruct-2507",
-        "gpu": "L40S",
+        "gpu": "H100",
         "max_model_len": 131072,
     },
     # About 61 GB of weights in bf16 plus the KV cache: an 80 GB GPU is too
