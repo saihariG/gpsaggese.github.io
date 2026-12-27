@@ -20,6 +20,8 @@ name.
 | `e4_bare.jsonl`, `e4_docparams.jsonl` | E4, pieces of 4,000 lines |
 | `b1_bare_except.jsonl`, `b1_docstring_params.jsonl` | B1, the self-report prompt on the E1 documents of 5,000 and 40,000 lines (the plain answers to compare with are the E1 rows) |
 | `lb_sonnet_bare.jsonl`, `lb_sonnet_doc5k.jsonl`, `lb_sonnet_doc40k.jsonl` | Leaderboard, claude-sonnet-5-5 on both tracks (5,000 and 40,000 lines), `--max_tokens 64000`, the same documents as Haiku |
+| `lb_luna_bare.jsonl`, `lb_luna_doc5k.jsonl`, `lb_luna_doc40k.jsonl` | Leaderboard, gpt-6-luna on both tracks, `--max_tokens 64000`, the same documents as Haiku (12 of the 40 rows are also in `a1_luna.jsonl`) |
+| `lb_qwen3_30b.jsonl`, `lb_qwen3_4b.jsonl` | Leaderboard, Qwen3-30B-A3B and Qwen3-4B on the 5,000-line track, `--max_tokens 16000`, the same documents as Haiku (10 of the 20 rows are also in the `a1_qwen3_*` file) |
 | `v1_bare_10docs.jsonl`, `v1_doc_10docs.jsonl` | Haiku at 40,000 lines with 10 documents per cell (seeds 0 to 4 are the E1 answers, 5 to 9 are new) |
 | `v1_selfreport_high.jsonl` | The B1 self-report prompt at `--effort high --max_tokens 128000`, bare `except:` N = 100, 40,000 lines (compare with `e3_bare_high.jsonl`) |
 | `demo_cache/` | One cached answer (200 lines, 5 violations, seed 0) for `thoroughness.API.ipynb` |
@@ -48,7 +50,7 @@ the commit hook stops the commit:
 perl -pi -e 's/"key": "([0-9a-f]{8})[0-9a-f]{56}"/"key": "$1"/' saved_results/a1_<model>.jsonl
 ```
 
-Unless the file name says another model (`a1_*`, `lb_sonnet_*`), all rows
-were made with claude-haiku-5-5. All of them use list mode, the pinned corpus
-(Python 3.15.1, id 7278948205ba) and 5 documents per cell from seed 0 (10 in
-the `v1_*_10docs` files).
+Unless the file name says another model (`a1_*`, `lb_*`), all rows were made
+with claude-haiku-5-5. All of them use list mode, the pinned corpus (Python
+3.15.1, id 7278948205ba) and 5 documents per cell from seed 0 (10 in the
+`v1_*_10docs` files, 3 in the 40,000-line `a1_*` files).
