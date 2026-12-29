@@ -1,0 +1,178 @@
+{
+ "f1": "mean over the documents of the track of the F1 of each document, 2 * hits / (2 * hits + misses + false positives); f1_low and f1_high are its 95% bootstrap interval over documents",
+ "false_positives": "mean number of lines listed that break no rule, per document",
+ "unreadable": "answers cut off at the output limit or with no list the scorer can read, counted as F1 0",
+ "price_per_document": "mean list price in $ of one answer, from the token counts; null for self-hosted models",
+ "tracks": [
+  {
+   "id": "5k",
+   "lines": 5000,
+   "documents": 20,
+   "rows": [
+    {
+     "model": "claude-sonnet-5-5",
+     "name": "Claude Sonnet 5.5",
+     "provider": "Anthropic",
+     "open_weights": false,
+     "f1": 0.995,
+     "f1_low": 0.988,
+     "f1_high": 1.0,
+     "recall": 1.0,
+     "false_positives": 0.1,
+     "unreadable": 0,
+     "price_per_document": 0.189,
+     "date": "2026-12-27",
+     "files": [
+      "lb_sonnet_bare.jsonl",
+      "lb_sonnet_doc5k.jsonl"
+     ],
+     "rank": 1
+    },
+    {
+     "model": "claude-haiku-5-5",
+     "name": "Claude Haiku 5.5",
+     "provider": "Anthropic",
+     "open_weights": false,
+     "f1": 0.988,
+     "f1_low": 0.976,
+     "f1_high": 0.997,
+     "recall": 0.983,
+     "false_positives": 0.2,
+     "unreadable": 0,
+     "price_per_document": 0.0153,
+     "date": "2026-12-14",
+     "files": [
+      "e1_bare.jsonl",
+      "e1_docparams_5k.jsonl"
+     ],
+     "rank": 2
+    },
+    {
+     "model": "gpt-6-luna",
+     "name": "GPT-6 Luna",
+     "provider": "OpenAI",
+     "open_weights": false,
+     "f1": 0.969,
+     "f1_low": 0.951,
+     "f1_high": 0.986,
+     "recall": 0.961,
+     "false_positives": 1.1,
+     "unreadable": 0,
+     "price_per_document": 0.007,
+     "date": "2026-12-27",
+     "files": [
+      "lb_luna_bare.jsonl",
+      "lb_luna_doc5k.jsonl"
+     ],
+     "rank": 3
+    },
+    {
+     "model": "Qwen/Qwen3-30B-A3B-Instruct-2507",
+     "name": "Qwen3-30B-A3B Instruct",
+     "provider": "Qwen (self-hosted, vLLM)",
+     "open_weights": true,
+     "f1": 0.08,
+     "f1_low": 0.035,
+     "f1_high": 0.131,
+     "recall": 0.163,
+     "false_positives": 319.4,
+     "unreadable": 6,
+     "price_per_document": null,
+     "date": "2026-12-27",
+     "files": [
+      "a1_qwen3_30b.jsonl",
+      "lb_qwen3_30b.jsonl"
+     ],
+     "rank": 4
+    },
+    {
+     "model": "Qwen/Qwen3-4B-Instruct-2507",
+     "name": "Qwen3-4B Instruct",
+     "provider": "Qwen (self-hosted, vLLM)",
+     "open_weights": true,
+     "f1": 0.043,
+     "f1_low": 0.0,
+     "f1_high": 0.108,
+     "recall": 0.032,
+     "false_positives": 1.0,
+     "unreadable": 11,
+     "price_per_document": null,
+     "date": "2026-12-27",
+     "files": [
+      "a1_qwen3_4b.jsonl",
+      "lb_qwen3_4b.jsonl"
+     ],
+     "rank": 5
+    }
+   ],
+   "incomplete": []
+  },
+  {
+   "id": "40k",
+   "lines": 40000,
+   "documents": 20,
+   "rows": [
+    {
+     "model": "claude-sonnet-5-5",
+     "name": "Claude Sonnet 5.5",
+     "provider": "Anthropic",
+     "open_weights": false,
+     "f1": 0.963,
+     "f1_low": 0.943,
+     "f1_high": 0.98,
+     "recall": 0.966,
+     "false_positives": 1.4,
+     "unreadable": 0,
+     "price_per_document": 1.5074,
+     "date": "2026-12-27",
+     "files": [
+      "a1_sonnet55.jsonl",
+      "lb_sonnet_bare.jsonl",
+      "lb_sonnet_doc40k.jsonl"
+     ],
+     "rank": 1
+    },
+    {
+     "model": "claude-haiku-5-5",
+     "name": "Claude Haiku 5.5",
+     "provider": "Anthropic",
+     "open_weights": false,
+     "f1": 0.911,
+     "f1_low": 0.875,
+     "f1_high": 0.945,
+     "recall": 0.866,
+     "false_positives": 1.8,
+     "unreadable": 0,
+     "price_per_document": 0.4165,
+     "date": "2026-12-14",
+     "files": [
+      "e1_bare.jsonl",
+      "e1_docparams.jsonl"
+     ],
+     "rank": 2
+    },
+    {
+     "model": "gpt-6-luna",
+     "name": "GPT-6 Luna",
+     "provider": "OpenAI",
+     "open_weights": false,
+     "f1": 0.85,
+     "f1_low": 0.798,
+     "f1_high": 0.895,
+     "recall": 0.822,
+     "false_positives": 3.1,
+     "unreadable": 0,
+     "price_per_document": 0.1082,
+     "date": "2026-12-27",
+     "files": [
+      "a1_luna.jsonl",
+      "lb_luna_bare.jsonl",
+      "lb_luna_doc40k.jsonl"
+     ],
+     "rank": 3
+    }
+   ],
+   "incomplete": []
+  }
+ ]
+}
