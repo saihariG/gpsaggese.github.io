@@ -1,0 +1,32 @@
+{
+ "claude-haiku-5-5": {
+  "name": "Claude Haiku 5.5",
+  "provider": "Anthropic",
+  "open_weights": false,
+  "price": {"input": 0.10, "output": 0.50, "step": 100000, "input_above": 0.50, "output_above": 2.50}
+ },
+ "claude-sonnet-5-5": {
+  "name": "Claude Sonnet 5.5",
+  "provider": "Anthropic",
+  "open_weights": false,
+  "price": {"input": 2.00, "output": 10.00}
+ },
+ "gpt-6-luna": {
+  "name": "GPT-6 Luna",
+  "provider": "OpenAI",
+  "open_weights": false,
+  "price": {"input": 0.10, "output": 0.50, "step": 272000, "input_above": 0.20, "output_above": 0.75}
+ },
+ "Qwen/Qwen3-30B-A3B-Instruct-2507": {
+  "name": "Qwen3-30B-A3B Instruct",
+  "provider": "Qwen (self-hosted, vLLM)",
+  "open_weights": true,
+  "price": null
+ },
+ "Qwen/Qwen3-4B-Instruct-2507": {
+  "name": "Qwen3-4B Instruct",
+  "provider": "Qwen (self-hosted, vLLM)",
+  "open_weights": true,
+  "price": null
+ }
+}

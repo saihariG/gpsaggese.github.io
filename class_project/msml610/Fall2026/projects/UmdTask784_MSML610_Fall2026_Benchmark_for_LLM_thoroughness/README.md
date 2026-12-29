@@ -45,6 +45,7 @@ All numbers come from the files in `saved_results/` and are reproduced by
 | `analysis_lib.py` | Tables and plots of the result rows, with bootstrap intervals and list prices |
 | `validity_lib.py` | B2 labeling sheets and their scoring |
 | `calibration_lib.py` | B1 analysis: self-reports against measured recall |
+| `leaderboard_lib.py`, `leaderboard_models.json`, `website/` | The leaderboard: builds `website/leaderboard.json` from the result files, and the static page that shows it (see `website/README.md`) |
 | `fit_lib.py`, `serve_vllm_modal.py` | A1b: check that prompts fit an open model's window, serve open models with vLLM on Modal |
 | `thoroughness.API.ipynb` | The library step by step, offline (one saved model answer included) |
 | `thoroughness.example.ipynb` | Reproduces every experiment from `saved_results/` |
